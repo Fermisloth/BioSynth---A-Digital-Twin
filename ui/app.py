@@ -1,10 +1,9 @@
-# BioSynth — Digital Twin Clinical Command Center
-# Visual Identity: Reference-Inspired Cobalt & Cloud (#2448A5, #F5F7FA, #313A49, #79A9D8, #FFFFFF)
-# Branding: Minimalist Twin Wave representing observed telemetry and predictive digital twin horizon.
+# BioSynth Her — Women's Metabolic & Glucose Digital Twin
+# Visual Identity: Warm Alabaster & Deep Plum (#FDF8F6, #F6ECEA, #7B2D5B, #C85A6E, #2D1E2F)
+# InnovateHER Hackathon — Girls Who Code Women's Health & Wellness Track
 
 from __future__ import annotations
 
-import base64
 import json
 from pathlib import Path
 import sys
@@ -29,15 +28,12 @@ ASSETS_DIR = UI_DIR / "assets"
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from ui.utils_assets import get_asset_base64, load_stylesheet  # noqa: E402
+from ui.views.auth import render_auth_page  # noqa: E402
+from ui.views.landing import render_landing_page  # noqa: E402
+
 LOGO_PATH = ASSETS_DIR / "biosynth_dna_logo.png"
 ICON_PATH = ASSETS_DIR / "twin_wave_icon.png"
-CSS_PATH = ASSETS_DIR / "style.css"
-
-# Fallback to legacy branding if Twin Wave is missing
-if not LOGO_PATH.exists():
-    fallback_logo = ASSETS_DIR / "BioSynth Digital Twin Healthcare Branding.png"
-    if fallback_logo.exists():
-        LOGO_PATH = fallback_logo
 
 page_favicon: Any = ":material/monitoring:"
 if ICON_PATH.exists():
@@ -47,28 +43,12 @@ if ICON_PATH.exists():
         page_favicon = ":material/monitoring:"
 
 
-def get_image_base64(path: Path) -> str:
-    """Encodes image asset as base64 string for clean inline HTML rendering."""
-    if path.exists():
-        try:
-            with open(path, "rb") as f:
-                return base64.b64encode(f.read()).decode("utf-8")
-        except Exception:
-            return ""
-    return ""
-
-
-logo_base64 = get_image_base64(LOGO_PATH)
-dna_base64 = get_image_base64(ASSETS_DIR / "dna-helix.svg")
-dna_still_base64 = get_image_base64(ASSETS_DIR / "dna-helix-still.svg")
-
-
 # ==============================================================================
 # 2. STREAMLIT PAGE CONFIGURATION
 # ==============================================================================
 
 st.set_page_config(
-    page_title="BioSynth | Patient Digital Twin",
+    page_title="BioSynth Her | Women's Metabolic Digital Twin",
     page_icon=page_favicon,
     layout="wide",
     initial_sidebar_state="expanded",
@@ -76,20 +56,59 @@ st.set_page_config(
 
 
 # ==============================================================================
-# 3. REUSABLE STYLESHEET INJECTION (Cobalt & Cloud)
+# 3. GLOBAL STYLESHEET INJECTION & PUBLIC VIEW CHROME CONTROL
 # ==============================================================================
 
-if CSS_PATH.exists():
-    try:
-        with open(CSS_PATH, "r", encoding="utf-8") as f:
-            custom_css = f.read()
-        st.markdown(f"<style>{custom_css}</style>", unsafe_allow_html=True)
-    except Exception:
-        pass
+custom_css = load_stylesheet("styles.css")
+if custom_css:
+    st.markdown(f"<style>{custom_css}</style>", unsafe_allow_html=True)
+
+if "view" not in st.session_state:
+    st.session_state["view"] = "landing"
+
+if "current_user" not in st.session_state:
+    st.session_state["current_user"] = {
+        "name": "Demo Guest",
+        "email": "guest@biosynth-her.demo",
+        "focus": "Cycle Wellness",
+        "is_guest": True,
+    }
+
+active_view = st.session_state["view"]
+if active_view not in ("landing", "auth", "dashboard"):
+    active_view = "landing"
+    st.session_state["view"] = "landing"
+
+# Hide Streamlit sidebar, header, and toolbar clutter on public Landing & Auth views
+if active_view in ("landing", "auth"):
+    st.markdown(
+        """
+        <style>
+        [data-testid="stSidebar"],
+        [data-testid="collapsedControl"],
+        [data-testid="stHeader"],
+        [data-testid="stToolbar"],
+        [data-testid="stDecoration"] {
+            display: none !important;
+        }
+        [data-testid="stMainBlockContainer"] {
+            max-width: 1260px !important;
+            padding: 1.5rem 2rem 3.5rem !important;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    if active_view == "landing":
+        render_landing_page()
+    else:
+        render_auth_page()
+    st.stop()
 
 
 # ==============================================================================
-# 4. DATA LOADERS & BACKEND TWIN BINDING
+# 4. DATA LOADERS & BACKEND TWIN BINDING (UNCHANGED RUNTIME CONTRACT)
 # ==============================================================================
 
 @st.cache_resource
@@ -198,24 +217,33 @@ model_metadata = load_metadata_reference()
 # Initialize backend twin in CGM_ONLY mode
 twin_instance, backend_status_msg, is_model_live, twin_load_diagnostics = load_backend_twin("CGM_ONLY")
 
+dna_base64 = get_asset_base64("dna-helix-her.svg") or get_asset_base64("dna-helix.svg")
+dna_still_base64 = get_asset_base64("dna-helix-her-still.svg") or get_asset_base64("dna-helix-still.svg")
+logo_base64 = get_asset_base64(LOGO_PATH)
+
 
 # ==============================================================================
-# 5. PATIENT CLINICAL PERSONAS & DATA PROFILES
+# 5. FEMALE PERSONA PRESETS (UI LABELS MAPPED TO UNCHANGED SYNTHETIC PROFILES)
 # ==============================================================================
 
+# Underlying numeric synthetic EHR fields stay 100% consistent with existing profiles;
+# UI presentation maps them to relatable women's health wellness personas.
 PATIENT_PROFILES: dict[str, dict[str, Any]] = {
     "DEMO-001": {
-        "name": "Elena Rostova",
+        "name": "Maya Lin",
+        "dropdown_label": "Maya, 29 — PCOS Focus",
+        "wellness_context": "PCOS & Insulin Sensitivity Focus",
         "gender": "Female",
         "age": 54,
-        "avatar": "ER",
+        "display_age": 29,
+        "avatar": "ML",
         "bmi": 27.8,
         "hba1c": 7.6,
         "fasting_glucose": 138,
-        "condition": "Type 2 Diabetes (Diagnosed 4y ago)",
+        "condition": "PCOS & Postprandial Sensitivity (Synthetic Profile DEMO-001)",
         "hypertension": True,
         "cvd": False,
-        "medications": ["Metformin 500mg BID", "Lisinopril 10mg QD"],
+        "medications": ["Metformin 500mg BID", "Cycle-Aware Nutrition Plan"],
         "baseline_glucose": 132,
         "seed": 101,
         "volatility": "Moderate",
@@ -223,17 +251,20 @@ PATIENT_PROFILES: dict[str, dict[str, Any]] = {
         "phenotype": "Moderate glycemic variability",
     },
     "DEMO-002": {
-        "name": "Marcus Vance",
-        "gender": "Male",
+        "name": "Priya Nair",
+        "dropdown_label": "Priya, 33 — Gestational Monitoring",
+        "wellness_context": "Gestational & Maternal Metabolic Care",
+        "gender": "Female",
         "age": 62,
-        "avatar": "MV",
+        "display_age": 33,
+        "avatar": "PN",
         "bmi": 31.4,
         "hba1c": 8.8,
         "fasting_glucose": 168,
-        "condition": "Type 2 Diabetes (Brittle / High Volatility, 9y)",
+        "condition": "Gestational Glucose Monitoring (Synthetic Profile DEMO-002)",
         "hypertension": True,
         "cvd": True,
-        "medications": ["Metformin 1000mg BID", "Glipizide 10mg", "Lantus 24U"],
+        "medications": ["Prenatal Metabolic Plan", "Guided Post-Meal Walks"],
         "baseline_glucose": 158,
         "seed": 202,
         "volatility": "High (Frequent Spikes > 180)",
@@ -241,17 +272,20 @@ PATIENT_PROFILES: dict[str, dict[str, Any]] = {
         "phenotype": "High hyperglycemic vulnerability",
     },
     "DEMO-003": {
-        "name": "David Chen",
-        "gender": "Male",
+        "name": "Elena Rostova",
+        "dropdown_label": "Elena, 48 — Perimenopause Wellness",
+        "wellness_context": "Perimenopause & Cycle Wellness",
+        "gender": "Female",
         "age": 48,
-        "avatar": "DC",
+        "display_age": 48,
+        "avatar": "ER",
         "bmi": 24.5,
         "hba1c": 6.5,
         "fasting_glucose": 112,
-        "condition": "Type 2 Diabetes (Well-Controlled, 2y)",
+        "condition": "Perimenopause Metabolic Balance (Synthetic Profile DEMO-003)",
         "hypertension": False,
         "cvd": False,
-        "medications": ["Metformin 500mg QD", "Lifestyle / Aerobic"],
+        "medications": ["Strength & Aerobic Routine", "Sleep & Cortisol Support"],
         "baseline_glucose": 114,
         "seed": 303,
         "volatility": "Low (Stable)",
@@ -291,33 +325,59 @@ if "presentation_mode" not in st.session_state:
 
 
 # ==============================================================================
-# 7. SIDEBAR CONTROLS & SELECTION
+# 7. SIDEBAR CONTROLS & PERSONALIZATION
 # ==============================================================================
+
+user_info = st.session_state.get("current_user", {})
+user_name = user_info.get("name", "Demo Guest")
+user_focus = user_info.get("focus", "Cycle Wellness")
 
 with st.sidebar:
     if dna_still_base64:
         st.markdown(
-            f'''
+            f"""
             <div class="sidebar-brand-lockup">
                 <img src="data:image/svg+xml;base64,{dna_still_base64}" alt="" />
-                <span>BioSynth</span>
+                <span>BioSynth Her</span>
             </div>
-            ''',
+            """,
             unsafe_allow_html=True,
         )
     elif LOGO_PATH.exists():
         st.image(str(LOGO_PATH), use_container_width=True)
     else:
-        st.markdown("### **BioSynth** · Digital Twin")
+        st.markdown("### **BioSynth Her** · Digital Twin")
 
-    st.caption("Cobalt & Cloud Clinical Analytics Platform")
+    st.caption("Women's Proactive Glucose & Metabolic Twin")
+
+    st.markdown(
+        f"""
+        <div class="sidebar-user-card">
+            <div class="sidebar-user-name">Hi, {user_name}</div>
+            <span class="wellness-focus-pill">Focus: {user_focus}</span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    if st.button("Sign Out", key="sidebar_sign_out", use_container_width=True, type="secondary"):
+        st.session_state["current_user"] = {
+            "name": "Demo Guest",
+            "email": "guest@biosynth-her.demo",
+            "focus": "Cycle Wellness",
+            "is_guest": True,
+        }
+        st.session_state["view"] = "landing"
+        st.rerun()
+
+    st.divider()
 
     # Presentation Mode Switch (Immediate Global Visual & Functional Control)
     presentation_mode = st.toggle(
         "Presentation Mode",
         value=st.session_state["presentation_mode"],
         key="presentation_mode",
-        help="Optimizes layout, typography, and focus for clinical presentations and live demos.",
+        help="Optimizes layout, typography, and focus for hackathon demos and presentations.",
     )
     st.divider()
 
@@ -336,23 +396,23 @@ with st.sidebar:
     st.divider()
 
     if presentation_mode:
-        st.subheader("2. Patient Context")
+        st.subheader("2. Wellness Persona")
         selected_id = st.selectbox(
-            "Select Clinical Subject",
+            "Select Persona Profile",
             options=list(PATIENT_PROFILES.keys()),
-            format_func=lambda pid: f"{pid} — {PATIENT_PROFILES[pid]['name']}",
+            format_func=lambda pid: PATIENT_PROFILES[pid]["dropdown_label"],
         )
         patient = PATIENT_PROFILES[selected_id]
         time_window = 12
     else:
-        st.subheader("2. Subject Selection")
+        st.subheader("2. Persona & Cohort")
         cohort_mode = st.toggle("Browse 100-Patient Cohort", value=False)
 
         if not cohort_mode or cohort_ehr.empty:
             selected_id = st.selectbox(
-                "Select Clinical Subject",
+                "Select Wellness Persona",
                 options=list(PATIENT_PROFILES.keys()),
-                format_func=lambda pid: f"{pid} — {PATIENT_PROFILES[pid]['name']}",
+                format_func=lambda pid: PATIENT_PROFILES[pid]["dropdown_label"],
             )
             patient = PATIENT_PROFILES[selected_id]
             time_window = st.select_slider(
@@ -368,9 +428,11 @@ with st.sidebar:
             cohort_row = cohort_ehr[cohort_ehr["person_id"] == selected_cohort_id].iloc[0]
 
             patient = {
-                "name": f"Subject {selected_cohort_id}",
+                "name": f"Participant {selected_cohort_id}",
+                "wellness_context": "Synthetic Cohort Profile",
                 "gender": str(cohort_row.get("sex", "Unknown")).capitalize(),
                 "age": int(cohort_row.get("age_years", 50)),
+                "display_age": int(cohort_row.get("age_years", 50)),
                 "avatar": selected_cohort_id.split("-")[-1],
                 "bmi": float(cohort_row.get("bmi_kg_m2", 25.0)),
                 "hba1c": float(cohort_row.get("hba1c_percent", 6.5)),
@@ -378,7 +440,7 @@ with st.sidebar:
                 "condition": f"Phenotype: {cohort_row.get('simulation_phenotype', 'Type 2 diabetes-like')}",
                 "hypertension": bool(cohort_row.get("hypertension_history", False)),
                 "cvd": bool(cohort_row.get("family_history_diabetes", False)),
-                "medications": ["Metformin Protocol", "Clinical Lifestyle Plan"],
+                "medications": ["Metformin Protocol", "Lifestyle Support Plan"],
                 "baseline_glucose": int(cohort_row.get("fasting_glucose_mg_dl", 120)),
                 "seed": int(selected_cohort_id.split("-")[-1]) * 10,
                 "volatility": str(cohort_row.get("simulation_phenotype", "Variable")),
@@ -415,7 +477,7 @@ with st.sidebar:
 
 
 # ==============================================================================
-# 8. TELEMETRY GENERATOR / DATA PIPELINE
+# 8. TELEMETRY GENERATOR / DATA PIPELINE (UNCHANGED)
 # ==============================================================================
 
 @st.cache_data
@@ -453,9 +515,9 @@ def get_telemetry_series(profile: dict[str, Any], hours: int, participant_id: st
     stochastic_noise = rng.normal(0, 7.5, num_readings)
 
     values = profile.get("baseline_glucose", 130) + circadian + stochastic_noise
-    if profile.get("name") == "Marcus Vance" and num_readings >= 8:
+    if participant_id == "DEMO-002" and num_readings >= 8:
         values[-8:] += np.linspace(8, 38, 8)
-    elif profile.get("name") == "Elena Rostova" and num_readings >= 6:
+    elif participant_id == "DEMO-001" and num_readings >= 6:
         values[-6:] += np.linspace(4, 22, 6)
 
     values = np.clip(values, 65, 270)
@@ -478,7 +540,7 @@ above_threshold_pct = (above_threshold_count / len(cgm_data)) * 100 if len(cgm_d
 
 
 # ==============================================================================
-# 9. 2-HOUR PREDICTIVE HORIZON & UNCERTAINTY FAN
+# 9. 2-HOUR PREDICTIVE HORIZON & UNCERTAINTY FAN (UNCHANGED RUNTIME CONTRACT)
 # ==============================================================================
 
 def compute_2hr_forecast(history_df: pd.DataFrame, profile: dict[str, Any], twin_runtime=None):
@@ -486,8 +548,6 @@ def compute_2hr_forecast(history_df: pd.DataFrame, profile: dict[str, Any], twin
     Computes 8 predictive steps (+15m to +120m) with 85% and 95% confidence bands
     and estimates the probability of crossing 180 mg/dL within 120 minutes.
     Uses BioSynthTwin if available; otherwise applies physiological momentum projection.
-    Returns:
-        (forecast_df, breach_probability, projected_peak, inference_diagnostics)
     """
     last_time = history_df["Time"].iloc[-1]
     forecast_times = pd.date_range(
@@ -613,7 +673,7 @@ if not presentation_mode:
             f"""<div class="integration-pill">
 <span class="{verif_pill_dot}"></span>
 <span class="{inference_info['badge_class']}">{inference_info['label']}</span>
-<span style="font-size:0.75rem; font-weight:600;">{verif_summary}</span>
+<span style="font-size:0.74rem; font-weight:600;">{verif_summary}</span>
 </div>""",
             unsafe_allow_html=True,
         )
@@ -626,7 +686,7 @@ if not presentation_mode:
 <div class="verif-row"><span class="verif-label">Model Loader:</span><span class="verif-val">{model_icon} {twin_load_diagnostics['status']} ({twin_load_diagnostics['mode']})</span></div>
 <div class="verif-row"><span class="verif-label">Execution Path:</span><span class="verif-val">{infer_icon} {inference_info['label']}</span></div>
 <div class="verif-row"><span class="verif-label">Pipeline:</span><span class="verif-val">{twin_load_diagnostics.get('pipeline_steps') or 'Calibrated Simulation'}</span></div>
-<div class="verif-row"><span class="verif-label">Diagnostic:</span><span class="verif-val" style="font-size:0.72rem; color:#64748B;">{inference_info['message']}</span></div>
+<div class="verif-row"><span class="verif-label">Diagnostic:</span><span class="verif-val" style="font-size:0.71rem; color:#6E5A6F;">{inference_info['message']}</span></div>
 </div>""",
             unsafe_allow_html=True,
         )
@@ -652,68 +712,54 @@ else:
     verif_placeholder.empty()
 
 
-# Glycemic Status Cues
+# Empathetic Women's Health Status Cues (Calm Sage, Warm Amber, Deep Rose)
 if breach_probability >= 0.60:
-    glycemic_status_label = "CRITICAL ALERT"
+    glycemic_status_label = "HIGH SPIKE WATCH"
     glycemic_status_class = "status-danger"
 elif breach_probability >= 0.30:
-    glycemic_status_label = "ADVISORY"
+    glycemic_status_label = "GENTLE WATCH"
     glycemic_status_class = "status-warning"
 else:
-    glycemic_status_label = "OPTIMAL"
+    glycemic_status_label = "CALM & STEADY"
     glycemic_status_class = "status-normal"
 
 
 # ==============================================================================
-# 10. UNIFIED HERO & HEADER SECTION (Zero Awkward Gap)
+# 10. EDITORIAL WOMEN'S HEALTH HERO & PERSONALIZED HEADER
 # ==============================================================================
 
-# Build inline base64 logo tag or styled text if image missing
 logo_html = (
-    f'<div class="hero-brand-lockup"><img src="data:image/svg+xml;base64,{dna_base64}" class="hero-logo-mark" alt="" /><span>BioSynth</span></div>'
+    f'<div class="hero-brand-lockup"><img src="data:image/svg+xml;base64,{dna_base64}" class="hero-logo-mark" alt="" /><span>BioSynth Her</span></div>'
     if dna_base64
-    else (
-        f'<img src="data:image/png;base64,{logo_base64}" class="hero-logo-img" alt="BioSynth Logo" />'
-        if logo_base64
-        else '<span style="font-weight:800; font-size:1.4rem; color:#2448A5;">BioSynth</span>'
-    )
+    else '<span class="her-nav-title">BioSynth Her</span>'
 )
 
 runtime_label = inference_info["label"]
 runtime_badge_class = inference_info["badge_class"]
 
 if presentation_mode:
-    # Presentation-mode styling overrides
-    st.markdown(
-        """
-        <style>
-        .presentation-badge { background: #eee8fa; color: #5b398b; }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
     hero_badges_html = (
         f'<span class="presentation-badge"><span class="presentation-badge-dot"></span> PRESENTATION VIEW</span>'
         f'<span class="sync-pill"><span class="sync-dot"></span> Live Telemetry (15m Epochs)</span>'
         f'<span class="alert-status-pill {glycemic_status_class}">{glycemic_status_label}</span>'
     )
-    hero_eyebrow = "CLINICAL COMMAND CENTER · 2-HOUR PREDICTIVE HORIZON"
-    hero_title = "BioSynth Patient Digital Twin"
+    hero_eyebrow = "INNOVATEHER · WOMEN'S METABOLIC COMMAND CENTER"
+    hero_title = "Proactive Glucose Intelligence for Her"
     hero_subtitle = (
-        "Real-time multi-modal digital twin fusing longitudinal clinical records with continuous physiological "
-        "time-series for predictive glycemic monitoring, proactive risk mitigation, and virtual clinical intervention."
+        "Real-time metabolic digital twin translating continuous glucose rhythms into calm, actionable "
+        "2-hour spike awareness across PCOS, gestational care, and hormonal transitions."
     )
 else:
     hero_badges_html = (
         f'<span class="{runtime_badge_class}">{runtime_label}</span>'
-        f'<span class="sync-pill"><span class="sync-dot"></span> Live Telemetry (15m Epochs)</span>'
+        f'<span class="sync-pill"><span class="sync-dot"></span> 15m Telemetry</span>'
         f'<span class="alert-status-pill {glycemic_status_class}">{glycemic_status_label}</span>'
     )
-    hero_eyebrow = "CLINICAL DIGITAL TWIN · PREDICTIVE INTELLIGENCE · 2-HOUR HORIZON"
-    hero_title = "Continuous Telemetry & Decision Support"
+    hero_eyebrow = f"WELCOME BACK, {user_name.upper()} · {user_focus.upper()}"
+    hero_title = "Your 2-Hour Metabolic Rhythm Twin"
     hero_subtitle = (
-        "Fusing longitudinal EHR records with continuous physiological time-series "
-        "for proactive glycemic monitoring, early risk anticipation, and counterfactual intervention testing."
+        "Combining up to 60 minutes of recent CGM dynamics with synthetic wellness context for gentle "
+        "120-minute excursion awareness and counterfactual habit exploration."
     )
 
 st.markdown(
@@ -721,7 +767,7 @@ st.markdown(
 <div class="hero-top-bar">
 <div class="hero-brand">
 {logo_html}
-<span class="hero-brand-pill">CLINICAL DIGITAL TWIN</span>
+<span class="hero-brand-pill">2-HOUR GLUCOSE SPIKE WATCH</span>
 </div>
 <div class="hero-badges">
 {hero_badges_html}
@@ -731,32 +777,35 @@ st.markdown(
 <div class="hero-eyebrow">{hero_eyebrow}</div>
 <h1 class="hero-title">{hero_title}</h1>
 <p class="hero-subtitle">{hero_subtitle}</p>
-<a class="hero-explore" href="#patient-workspace">Explore patient insights <span aria-hidden="true">&#8595;</span></a>
+<a class="hero-explore" href="#patient-workspace">Explore Her Insights <span aria-hidden="true">&#8595;</span></a>
 </div>
 <div class="hero-dna-art" aria-hidden="true">
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="data:image/svg+xml;base64,{dna_still_base64}" /><img src="data:image/svg+xml;base64,{dna_base64}" alt="" /></picture>
 </div>
-<div class="hero-footnote">A closer view of your digital twin.<span>Observed signals. Predictive insights.</span></div>
+<div class="hero-footnote">Research POC · Synthetic Data Only<span>Observed signals. Supportive 2-hour foresight.</span></div>
 </div>""",
     unsafe_allow_html=True,
 )
 
-
 st.write("")
 
-# Patient Persona Summary Card
+# Persona Summary Card
+display_age = patient.get("display_age", patient["age"])
+wellness_ctx = patient.get("wellness_context", "Women's Wellness Context")
+
 st.markdown(
     f"""
     <div class="persona-card" id="patient-workspace">
         <div class="persona-avatar">{patient['avatar']}</div>
         <div style="flex: 1; min-width: 260px;">
-            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
-                <h3 style="margin: 0; color: #1E293B; font-size: 1.25rem;">{patient['name']}</h3>
-                <span style="color: #64748B; font-size: 0.88rem; font-weight:600;">({selected_id})</span>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px;">
+                <h3 style="margin: 0; color: #2D1E2F; font-size: 1.25rem;">{patient['name']}</h3>
+                <span style="color: #6E5A6F; font-size: 0.86rem; font-weight:600;">({selected_id})</span>
+                <span class="wellness-focus-pill">{wellness_ctx}</span>
                 <span class="sync-pill"><span class="sync-dot"></span> Twin Active</span>
             </div>
-            <div style="color: #64748B; font-size: 0.85rem; margin-bottom: 8px;">
-                <strong>{patient['age']} yrs</strong> · {patient['gender']} · {patient['condition']}
+            <div style="color: #6E5A6F; font-size: 0.85rem; margin-bottom: 8px;">
+                <strong>{display_age} yrs</strong> · {patient['gender']} · {patient['condition']}
             </div>
             <div>
                 <span class="persona-badge persona-badge-cobalt">HbA1c: {patient['hba1c']}%</span>
@@ -770,12 +819,12 @@ st.markdown(
                 </span>
             </div>
         </div>
-        <div style="border-left: 1px solid #E2E8F0; padding-left: 20px; min-width: 240px;">
-            <div style="font-size: 0.72rem; color: #2448A5; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin-bottom: 6px;">
-                Active Pharmacotherapy
+        <div style="border-left: 1px solid #EADBD8; padding-left: 20px; min-width: 240px;">
+            <div style="font-size: 0.72rem; color: #7B2D5B; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin-bottom: 6px;">
+                Care &amp; Wellness Support
             </div>
-            <div style="font-size: 0.85rem; color: #334155; line-height: 1.6;">
-                {'<br>'.join([f'<span class="rx-badge">Rx</span>{med}' for med in patient['medications']])}
+            <div style="font-size: 0.85rem; color: #2D1E2F; line-height: 1.65;">
+                {'<br>'.join([f'<span class="rx-badge">Plan</span>{med}' for med in patient['medications']])}
             </div>
         </div>
     </div>
@@ -785,7 +834,7 @@ st.markdown(
 
 
 # ==============================================================================
-# 12. REAL-TIME TELEMETRY KPIS
+# 11. REAL-TIME TELEMETRY KPIS
 # ==============================================================================
 
 col_kpi1, col_kpi2, col_kpi3, col_kpi4, col_kpi5 = st.columns(5)
@@ -814,32 +863,67 @@ with col_kpi3:
         f"{cv_glucose:.1f}% CV",
         delta="Target < 36%" if cv_glucose < 36 else "Elevated Variability",
         delta_color="normal" if cv_glucose < 36 else "inverse",
-        help="Coefficient of variation (CV). Clinical consensus targets CV below 36% for metabolic stability.",
+        help="Coefficient of variation (CV). Targets below 36% support calmer energy and metabolic stability.",
     )
 
 with col_kpi4:
     st.metric(
-        "Time in Target (70-180)",
+        "Time in Comfort Zone (70-180)",
         f"{100 - above_threshold_pct:.1f}%",
-        delta=f"{above_threshold_pct:.1f}% High (>180)",
+        delta=f"{above_threshold_pct:.1f}% Above 180",
         delta_color="normal" if above_threshold_pct < 15 else "inverse",
-        help="Percentage of observations within the clinical target range of 70-180 mg/dL.",
+        help="Percentage of readings within the 70-180 mg/dL reference range.",
     )
 
 with col_kpi5:
     st.metric(
-        "2-Hour Projected Peak",
+        "2-Hour Spike Watch Peak",
         f"{projected_peak:.1f} mg/dL",
         delta=f"{breach_probability*100:.0f}% Spike Prob",
         delta_color="inverse" if breach_probability >= 0.5 else "normal",
-        help="Model estimated probability of crossing the 180 mg/dL threshold within the next 2 hours.",
+        help="Estimated probability of crossing the 180 mg/dL reference threshold within the next 2 hours.",
     )
 
 st.write("")
 
 
 # ==============================================================================
-# 13. MODULAR NAVIGATION VIEWS (Preserving 100% Functionality)
+# 12. CHART PALETTE HELPER (PLUM / ROSE / SAGE / ALABASTER)
+# ==============================================================================
+
+PLUM_PRIMARY = "#7B2D5B"
+ROSE_ACCENT = "#C85A6E"
+ROSE_THRESHOLD = "#B33951"
+SAGE_COLOR = "#3D7A62"
+INK_COLOR = "#2D1E2F"
+GRID_COLOR = "#F3E7E4"
+LINE_AXIS_COLOR = "#DEC8CD"
+
+
+def _apply_her_chart_layout(fig: go.Figure, height: int = 360, title_text: str | None = None) -> None:
+    layout_kwargs: dict[str, Any] = dict(
+        height=height,
+        hovermode="x unified",
+        template="plotly_white",
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        font=dict(color=INK_COLOR, family="Plus Jakarta Sans, sans-serif"),
+        legend=dict(orientation="h", y=1.13, x=0, font=dict(color=INK_COLOR)),
+        xaxis=dict(showgrid=True, gridcolor=GRID_COLOR, linecolor=LINE_AXIS_COLOR),
+        yaxis=dict(showgrid=True, gridcolor=GRID_COLOR, linecolor=LINE_AXIS_COLOR),
+    )
+    if title_text:
+        layout_kwargs["title"] = dict(
+            text=title_text,
+            y=0.98,
+            yanchor="top",
+            font=dict(size=15, color=INK_COLOR, family="Playfair Display, Georgia, serif"),
+        )
+    fig.update_layout(**layout_kwargs)
+
+
+# ==============================================================================
+# 13. MODULAR NAVIGATION VIEWS
 # ==============================================================================
 
 current_view = st.session_state["nav_selection"]
@@ -848,15 +932,16 @@ current_view = st.session_state["nav_selection"]
 # VIEW 1: OVERVIEW & DASHBOARD SUMMARY
 # ------------------------------------------------------------------------------
 if current_view == "Overview":
-    # Status Alert Banner
+    # Empathetic 2-Hour Glucose Spike Watch Banner
     if breach_probability >= 0.60:
         st.markdown(
             f"""
             <div class="alert-card-danger">
-                <span class="alert-status-pill status-danger">CRITICAL ALERT</span>
-                <strong>Hyperglycemic Transition Anticipated within 120 Minutes</strong><br>
-                BioSynth forecasts an estimated peak of <strong>{projected_peak:.1f} mg/dL</strong> (Risk Score: <strong>{breach_probability*100:.0f}%</strong>).
-                Recommended clinical action: Test correctional boluses or light physical activity in the Counterfactual Sandbox.
+                <span class="alert-status-pill status-danger">2-HOUR GLUCOSE SPIKE WATCH · HIGH</span>
+                <strong style="margin-left:8px;">Rising Glucose Momentum Anticipated Within 120 Minutes</strong><br>
+                BioSynth Her estimates a projected peak of <strong>{projected_peak:.1f} mg/dL</strong>
+                (Excursion Probability: <strong>{breach_probability*100:.0f}%</strong>).
+                Explore gentle movement or balanced meal adjustments in the <strong>Intervention Sandbox</strong>.
             </div>
             """,
             unsafe_allow_html=True,
@@ -865,10 +950,11 @@ if current_view == "Overview":
         st.markdown(
             f"""
             <div class="alert-card-amber">
-                <span class="alert-status-pill status-warning">ADVISORY</span>
-                <strong>Approaching Upper Glycemic Border</strong><br>
-                Glucose trend is drifting upwards towards <strong>{projected_peak:.1f} mg/dL</strong> (Risk Score: <strong>{breach_probability*100:.0f}%</strong>).
-                Continuous observation advised.
+                <span class="alert-status-pill status-warning">2-HOUR GLUCOSE SPIKE WATCH · GENTLE</span>
+                <strong style="margin-left:8px;">Approaching Upper Comfort Range</strong><br>
+                Glucose trend is drifting gently toward <strong>{projected_peak:.1f} mg/dL</strong>
+                (Excursion Probability: <strong>{breach_probability*100:.0f}%</strong>).
+                A short 15-minute post-meal walk or mindful hydration can help smooth the curve.
             </div>
             """,
             unsafe_allow_html=True,
@@ -877,9 +963,10 @@ if current_view == "Overview":
         st.markdown(
             f"""
             <div class="alert-card-safe">
-                <span class="alert-status-pill status-normal">OPTIMAL</span>
-                <strong>Glycemic Trajectory Stable</strong><br>
-                Digital twin forecasts glucose will remain well-controlled between <strong>70 – 140 mg/dL</strong> over the next 2 hours.
+                <span class="alert-status-pill status-normal">2-HOUR GLUCOSE SPIKE WATCH · CALM &amp; STEADY</span>
+                <strong style="margin-left:8px;">Balanced Glucose Rhythm Expected</strong><br>
+                Your digital twin forecasts glucose staying comfortably within <strong>70 – 180 mg/dL</strong>
+                over the next 2 hours (Excursion Probability: <strong>{breach_probability*100:.0f}%</strong>).
             </div>
             """,
             unsafe_allow_html=True,
@@ -888,21 +975,22 @@ if current_view == "Overview":
     col_ov1, col_ov2 = st.columns([2.2, 1.1])
 
     with col_ov1:
-        st.markdown("#### At-a-Glance Continuous Telemetry")
+        st.markdown("#### At-a-Glance Glucose Rhythm & 2-Hour Horizon")
         fig_quick = go.Figure()
 
         if show_glycemic_zones:
-            fig_quick.add_hrect(y0=70, y1=140, fillcolor="rgba(16, 185, 129, 0.05)", line_width=0)
-            fig_quick.add_hrect(y0=140, y1=180, fillcolor="rgba(245, 158, 11, 0.05)", line_width=0)
-            fig_quick.add_hrect(y0=180, y1=300, fillcolor="rgba(239, 68, 68, 0.05)", line_width=0)
+            fig_quick.add_hrect(y0=70, y1=140, fillcolor="rgba(61, 122, 98, 0.06)", line_width=0)
+            fig_quick.add_hrect(y0=140, y1=180, fillcolor="rgba(217, 155, 67, 0.06)", line_width=0)
+            fig_quick.add_hrect(y0=180, y1=300, fillcolor="rgba(200, 90, 110, 0.06)", line_width=0)
 
         fig_quick.add_trace(
             go.Scatter(
                 x=cgm_data["Time"],
                 y=cgm_data["Glucose"],
                 mode="lines+markers" if show_markers else "lines",
-                name="Observed Telemetry",
-                line=dict(color="#2448A5", width=2.8),
+                name="Observed CGM",
+                line=dict(color=PLUM_PRIMARY, width=2.9),
+                marker=dict(size=4, color=PLUM_PRIMARY),
                 hovertemplate="<b>Observed: %{y:.1f} mg/dL</b><br>%{x|%b %d, %H:%M}<extra></extra>",
             )
         )
@@ -915,7 +1003,7 @@ if current_view == "Overview":
                 y=proj_vals,
                 mode="lines",
                 name="2h Prediction Horizon",
-                line=dict(color="#79A9D8", width=2.5, dash="dot"),
+                line=dict(color=ROSE_ACCENT, width=2.7, dash="dot"),
                 hovertemplate="<b>Forecast: %{y:.1f} mg/dL</b><br>%{x|%b %d, %H:%M}<extra></extra>",
             )
         )
@@ -924,39 +1012,31 @@ if current_view == "Overview":
             fig_quick.add_hline(
                 y=180,
                 line_dash="dash",
-                line_color="#DC2626",
-                line_width=1.5,
-                annotation_text="180 mg/dL Threshold",
+                line_color=ROSE_THRESHOLD,
+                line_width=1.6,
+                annotation_text="180 mg/dL Reference Threshold",
                 annotation_position="top left",
+                annotation_font_color=ROSE_THRESHOLD,
             )
 
-        fig_quick.update_layout(
-            height=320 if not presentation_mode else 390,
-            margin=dict(l=10, r=10, t=25, b=10),
-            hovermode="x unified",
-            template="plotly_white",
-            paper_bgcolor="#FFFFFF",
-            plot_bgcolor="#FFFFFF",
-            font=dict(color="#313A49"),
-            legend=dict(orientation="h", y=1.12, x=0),
-            xaxis=dict(showgrid=True, gridcolor="#F1F5F9", linecolor="#CBD5E1"),
-            yaxis=dict(gridcolor="#F1F5F9", title="Glucose (mg/dL)", range=[60, 280], linecolor="#CBD5E1"),
-        )
+        _apply_her_chart_layout(fig_quick, height=330 if not presentation_mode else 390)
+        fig_quick.update_layout(margin=dict(l=10, r=10, t=28, b=10))
+        fig_quick.update_yaxes(title="Glucose (mg/dL)", range=[60, 280])
         st.plotly_chart(fig_quick, use_container_width=True, config={"displaylogo": False})
 
     with col_ov2:
-        st.markdown("#### Clinical Consensus Distribution")
+        st.markdown("#### Comfort Zone Breakdown")
         st.markdown(
             f"""
             <div class="glass-card" style="margin-bottom: 12px;">
-                <div style="font-size: 0.88rem; color: #334155; line-height: 2.0;">
-                    <div><span class="legend-dot dot-green"></span> In Target (70-140 mg/dL): <strong>{max(0, 100 - above_threshold_pct - 15):.1f}%</strong></div>
-                    <div><span class="legend-dot dot-amber"></span> Elevated (140-180 mg/dL): <strong>15.0%</strong></div>
-                    <div><span class="legend-dot dot-red"></span> Hyperglycemic (>180 mg/dL): <strong>{above_threshold_pct:.1f}%</strong></div>
+                <div style="font-size: 0.88rem; color: #2D1E2F; line-height: 2.0;">
+                    <div><span class="legend-dot dot-green"></span> Calm Target (70–140 mg/dL): <strong>{max(0, 100 - above_threshold_pct - 15):.1f}%</strong></div>
+                    <div><span class="legend-dot dot-amber"></span> Gentle Rise (140–180 mg/dL): <strong>15.0%</strong></div>
+                    <div><span class="legend-dot dot-red"></span> Above 180 mg/dL: <strong>{above_threshold_pct:.1f}%</strong></div>
                 </div>
-                <hr style="margin: 10px 0; border-color: #E2E8F0;">
-                <div style="font-size: 0.80rem; color: #64748B;">
-                    <strong>Standards of Medical Care:</strong> Targets >70% Time-in-Range (TIR) and <25% Time-above-Range (TAR).
+                <hr style="margin: 10px 0; border-color: #EADBD8;">
+                <div style="font-size: 0.80rem; color: #6E5A6F;">
+                    <strong>Wellness Reference:</strong> General CGM targets aim for &gt;70% Time-in-Range (70–180 mg/dL) and smooth transitions.
                 </div>
             </div>
             """,
@@ -965,15 +1045,15 @@ if current_view == "Overview":
 
         status_label_text = glycemic_status_label if presentation_mode else runtime_label
         status_badge_css = glycemic_status_class if presentation_mode else runtime_badge_class
-        status_field_name = "Clinical Alert Status" if presentation_mode else "Runtime Status"
+        status_field_name = "Spike Watch Status" if presentation_mode else "Runtime Status"
 
         st.markdown(
             f"""
             <div class="glass-card">
-                <div style="font-size: 0.84rem; color: #64748B; line-height: 1.8;">
-                    <strong>Subject ID:</strong> <span style="color:#1E293B;">{selected_id}</span><br>
-                    <strong>Observed Epochs:</strong> {len(cgm_data)} samples ({time_window}h window)<br>
-                    <strong>Peak Projected (2h):</strong> <span style="color:#2448A5; font-weight:700;">{projected_peak:.1f} mg/dL</span><br>
+                <div style="font-size: 0.84rem; color: #6E5A6F; line-height: 1.85;">
+                    <strong>Profile ID:</strong> <span style="color:#2D1E2F;">{selected_id}</span><br>
+                    <strong>Observed Readings:</strong> {len(cgm_data)} samples ({time_window}h window)<br>
+                    <strong>Projected Peak (2h):</strong> <span style="color:#7B2D5B; font-weight:700;">{projected_peak:.1f} mg/dL</span><br>
                     <strong>{status_field_name}:</strong> <span class="{status_badge_css}">{status_label_text}</span>
                 </div>
             </div>
@@ -981,54 +1061,84 @@ if current_view == "Overview":
             unsafe_allow_html=True,
         )
 
+    # Women's Health Context Panel (Static Educational UI Only — Zero Backend Coupling)
+    with st.expander("Women's Metabolic Context: Hormones, Sleep & Stress Guide", expanded=True):
+        tab_cycle, tab_stress, tab_life = st.tabs([
+            "Cycle Phases (Follicular vs. Luteal)",
+            "Sleep & Cortisol Stress",
+            "PCOS, Pregnancy & Perimenopause",
+        ])
+        with tab_cycle:
+            st.markdown(
+                """
+                <div class="her-context-card">
+                    <h5 style="margin:0 0 6px 0; color:#7B2D5B;">Menstrual Cycle &amp; Insulin Sensitivity</h5>
+                    <p style="font-size:0.86rem; color:#6E5A6F; margin:0; line-height:1.65;">
+                        During the <strong>follicular phase</strong> (days 1–14), rising estrogen tends to support higher insulin sensitivity.
+                        In the <strong>luteal phase</strong> (days 15–28), higher progesterone can temporarily increase insulin resistance—making
+                        post-meal glucose rises slightly steeper even with identical meals. Watching the 2-hour curve early helps you pace
+                        protein-first meals or gentle walks without frustration.
+                    </p>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        with tab_stress:
+            st.markdown(
+                """
+                <div class="her-context-card">
+                    <h5 style="margin:0 0 6px 0; color:#7B2D5B;">Restorative Sleep &amp; Stress Response</h5>
+                    <p style="font-size:0.86rem; color:#6E5A6F; margin:0; line-height:1.65;">
+                        Even a single night of fragmented sleep or sustained emotional stress elevates cortisol and catecholamines,
+                        prompting the liver to release extra glucose into the bloodstream. Recognizing morning drift on your twin
+                        helps separate stress physiology from nutrition choices.
+                    </p>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        with tab_life:
+            st.markdown(
+                """
+                <div class="her-context-card">
+                    <h5 style="margin:0 0 6px 0; color:#7B2D5B;">Life-Stage Transitions</h5>
+                    <p style="font-size:0.86rem; color:#6E5A6F; margin:0; line-height:1.65;">
+                        <strong>PCOS</strong> often amplifies postprandial insulin demand; <strong>gestational transitions</strong> naturally
+                        reduce peripheral insulin sensitivity across trimesters; and <strong>perimenopause</strong> introduces shifting
+                        estrogen-progesterone ratios. BioSynth Her visualizes these patterns solely as an educational proof of concept.
+                    </p>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
 
 # ------------------------------------------------------------------------------
 # VIEW 2: 2-HOUR PREDICTIVE HORIZON & UNCERTAINTY FAN
 # ------------------------------------------------------------------------------
 elif current_view == "Forecast":
-    st.markdown("### 2-Hour Predictive Glycemic Horizon")
-    st.caption("Forward digital twin projection over 8 discrete 15-minute epochs with uncertainty fan.")
+    st.markdown("### 2-Hour Predictive Glucose Horizon")
+    st.caption("Forward digital twin projection over 8 discrete 15-minute intervals with uncertainty ribbon.")
 
     fig_telemetry = go.Figure()
 
-    # Soft Glycemic Zone Bands
     if show_glycemic_zones:
-        fig_telemetry.add_hrect(
-            y0=70,
-            y1=140,
-            fillcolor="rgba(16, 185, 129, 0.05)",
-            line_width=0,
-            layer="below",
-        )
-        fig_telemetry.add_hrect(
-            y0=140,
-            y1=180,
-            fillcolor="rgba(245, 158, 11, 0.05)",
-            line_width=0,
-            layer="below",
-        )
-        fig_telemetry.add_hrect(
-            y0=180,
-            y1=300,
-            fillcolor="rgba(239, 68, 68, 0.05)",
-            line_width=0,
-            layer="below",
-        )
+        fig_telemetry.add_hrect(y0=70, y1=140, fillcolor="rgba(61, 122, 98, 0.06)", line_width=0, layer="below")
+        fig_telemetry.add_hrect(y0=140, y1=180, fillcolor="rgba(217, 155, 67, 0.06)", line_width=0, layer="below")
+        fig_telemetry.add_hrect(y0=180, y1=300, fillcolor="rgba(200, 90, 110, 0.06)", line_width=0, layer="below")
 
-    # 1. Historical Measured CGM (Primary Cobalt #2448A5)
     fig_telemetry.add_trace(
         go.Scatter(
             x=cgm_data["Time"],
             y=cgm_data["Glucose"],
             mode="lines+markers" if show_markers else "lines",
-            name="Observed Patient Telemetry",
-            line=dict(color="#2448A5", width=2.8),
-            marker=dict(size=4, color="#2448A5"),
+            name="Observed Telemetry",
+            line=dict(color=PLUM_PRIMARY, width=2.9),
+            marker=dict(size=4, color=PLUM_PRIMARY),
             hovertemplate="<b>Observed: %{y:.1f} mg/dL</b><br>%{x|%b %d, %H:%M}<extra></extra>",
         )
     )
 
-    # 2. Confidence Ribbons (Uncertainty Fan — Signal Blue #79A9D8)
     if show_confidence:
         extended_time = [cgm_data["Time"].iloc[-1]] + list(forecast_data["Time"])
         extended_l85 = [cgm_data["Glucose"].iloc[-1]] + list(forecast_data["Lower85"])
@@ -1051,13 +1161,12 @@ elif current_view == "Forecast":
                 mode="lines",
                 line=dict(width=0),
                 fill="tonexty",
-                fillcolor="rgba(121, 169, 216, 0.22)",
+                fillcolor="rgba(200, 90, 110, 0.20)",
                 name="Twin Forecast Ribbon (85% CI)",
                 hoverinfo="skip",
             )
         )
 
-    # 3. 2-Hour Future Projection Line
     proj_time = [cgm_data["Time"].iloc[-1]] + list(forecast_data["Time"])
     proj_vals = [cgm_data["Glucose"].iloc[-1]] + list(forecast_data["Forecast"])
 
@@ -1066,9 +1175,9 @@ elif current_view == "Forecast":
             x=proj_time,
             y=proj_vals,
             mode="lines+markers",
-            name="2h Future Forecast (BioSynth)",
-            line=dict(color="#79A9D8", width=2.6, dash="dot"),
-            marker=dict(size=5, color="#2448A5"),
+            name="2h Future Forecast (BioSynth Her)",
+            line=dict(color=ROSE_ACCENT, width=2.7, dash="dot"),
+            marker=dict(size=5, color=PLUM_PRIMARY),
             hovertemplate="<b>Forecast: %{y:.1f} mg/dL</b><br>%{x|%b %d, %H:%M}<extra></extra>",
         )
     )
@@ -1077,35 +1186,27 @@ elif current_view == "Forecast":
         fig_telemetry.add_hline(
             y=180,
             line_dash="dash",
-            line_color="#DC2626",
+            line_color=ROSE_THRESHOLD,
             line_width=1.8,
-            annotation_text="180 mg/dL Threshold",
+            annotation_text="180 mg/dL Reference Threshold",
             annotation_position="top left",
-            annotation_font_color="#B91C1C",
+            annotation_font_color=ROSE_THRESHOLD,
         )
 
     fig_telemetry.add_vline(
         x=cgm_data["Time"].iloc[-1].timestamp() * 1000,
         line_dash="solid",
-        line_color="#94A3B8",
+        line_color="#B99EA6",
         line_width=1.5,
         annotation_text="PREDICTION TIMESTAMP",
         annotation_position="bottom right",
-        annotation_font_color="#64748B",
+        annotation_font_color="#6E5A6F",
     )
 
-    fig_telemetry.update_layout(
-        height=450 if not presentation_mode else 520,
-        margin=dict(l=15, r=20, t=30, b=15),
-        hovermode="x unified",
-        template="plotly_white",
-        paper_bgcolor="#FFFFFF",
-        plot_bgcolor="#FFFFFF",
-        font=dict(color="#313A49", family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto"),
-        legend=dict(orientation="h", y=1.12, x=0, font=dict(color="#313A49")),
-        xaxis=dict(showgrid=True, gridcolor="#F1F5F9", title="Timeline", linecolor="#CBD5E1"),
-        yaxis=dict(gridcolor="#F1F5F9", title="Glucose (mg/dL)", range=[50, 290], linecolor="#CBD5E1"),
-    )
+    _apply_her_chart_layout(fig_telemetry, height=450 if not presentation_mode else 520)
+    fig_telemetry.update_layout(margin=dict(l=15, r=20, t=30, b=15))
+    fig_telemetry.update_xaxes(title="Timeline")
+    fig_telemetry.update_yaxes(title="Glucose (mg/dL)", range=[50, 290])
 
     st.plotly_chart(fig_telemetry, use_container_width=True, config={"displaylogo": False})
 
@@ -1114,18 +1215,18 @@ elif current_view == "Forecast":
         st.markdown(
             f"""
             <div class="glass-card">
-                <h4 style="margin: 0 0 10px 0; color: #1E293B;">Predictive Horizon Analytics</h4>
-                <p style="font-size: 0.88rem; color: #64748B; margin-bottom: 6px;">
+                <h4 style="margin: 0 0 10px 0; color: #2D1E2F;">Predictive Horizon Analytics</h4>
+                <p style="font-size: 0.88rem; color: #6E5A6F; margin-bottom: 6px;">
                     <strong>Model Horizon:</strong> +120 minutes (8 steps @ 15 min intervals)
                 </p>
-                <p style="font-size: 0.88rem; color: #64748B; margin-bottom: 6px;">
-                    <strong>Spike Probability:</strong> <span style="color: {'#DC2626' if breach_probability >= 0.5 else '#059669'}; font-weight: 700;">{breach_probability*100:.1f}%</span>
+                <p style="font-size: 0.88rem; color: #6E5A6F; margin-bottom: 6px;">
+                    <strong>Spike Watch Probability:</strong> <span style="color: {'#B33951' if breach_probability >= 0.5 else '#3D7A62'}; font-weight: 700;">{breach_probability*100:.1f}%</span>
                 </p>
-                <p style="font-size: 0.88rem; color: #64748B; margin-bottom: 6px;">
+                <p style="font-size: 0.88rem; color: #6E5A6F; margin-bottom: 6px;">
                     <strong>Confidence Interval (t+120m):</strong> {forecast_data['Lower85'].iloc[-1]:.0f} – {forecast_data['Upper85'].iloc[-1]:.0f} mg/dL
                 </p>
-                <p style="font-size: 0.88rem; color: #64748B; margin-bottom: 0;">
-                    <strong>Source Telemetry:</strong> Continuous Interstitial Sensor ({'Synthetic File' if is_real_file else 'Calibrated Twin'})
+                <p style="font-size: 0.88rem; color: #6E5A6F; margin-bottom: 0;">
+                    <strong>Source Telemetry:</strong> Continuous Sensor ({'Synthetic File' if is_real_file else 'Calibrated Twin'})
                 </p>
             </div>
             """,
@@ -1136,14 +1237,14 @@ elif current_view == "Forecast":
         st.markdown(
             f"""
             <div class="glass-card">
-                <h4 style="margin: 0 0 10px 0; color: #1E293B;">Glycemic Consensus Zones</h4>
-                <div style="font-size: 0.85rem; color: #64748B; margin-bottom: 8px;">
-                    <span class="legend-dot dot-green"></span> In Target (70-140 mg/dL): <strong>{max(0, 100 - above_threshold_pct - 15):.1f}%</strong><br>
-                    <span class="legend-dot dot-amber"></span> Elevated (140-180 mg/dL): <strong>15.0%</strong><br>
-                    <span class="legend-dot dot-red"></span> Hyperglycemic (>180 mg/dL): <strong>{above_threshold_pct:.1f}%</strong>
+                <h4 style="margin: 0 0 10px 0; color: #2D1E2F;">Comfort Zone Summary</h4>
+                <div style="font-size: 0.85rem; color: #6E5A6F; margin-bottom: 8px; line-height: 1.8;">
+                    <span class="legend-dot dot-green"></span> Calm Target (70–140 mg/dL): <strong>{max(0, 100 - above_threshold_pct - 15):.1f}%</strong><br>
+                    <span class="legend-dot dot-amber"></span> Gentle Rise (140–180 mg/dL): <strong>15.0%</strong><br>
+                    <span class="legend-dot dot-red"></span> Above 180 mg/dL: <strong>{above_threshold_pct:.1f}%</strong>
                 </div>
-                <div style="font-size: 0.8rem; color: #94A3B8;">
-                    Adheres to International Consensus on Time in Range (ATTD Standards).
+                <div style="font-size: 0.8rem; color: #8B768B;">
+                    Educational demonstration aligned with ATTD Time-in-Range reference intervals.
                 </div>
             </div>
             """,
@@ -1155,11 +1256,10 @@ elif current_view == "Forecast":
 # VIEW 3: COUNTERFACTUAL WHAT-IF SIMULATION SANDBOX
 # ------------------------------------------------------------------------------
 elif current_view == "Counterfactual":
-    st.markdown("### Virtual Intervention Sandbox")
-    st.caption("Simulate clinical interventions before administering them to the patient to observe counterfactual trajectories.")
+    st.markdown("### Virtual Wellness & Intervention Sandbox")
+    st.caption("Explore how meals, movement, or simulated regimen changes could gently shift your 2-hour curve.")
 
-    # Preset Quick Buttons
-    st.markdown("##### Clinical Scenario Presets")
+    st.markdown("##### Wellness & Care Scenario Presets")
     col_p1, col_p2, col_p3, col_p4, col_p5 = st.columns(5)
 
     if "preset_carbs" not in st.session_state:
@@ -1170,7 +1270,7 @@ elif current_view == "Counterfactual":
         st.session_state.preset_exercise = 0
 
     with col_p1:
-        if st.button("Standard Lunch", use_container_width=True, icon=":material/restaurant:"):
+        if st.button("Balanced Lunch", use_container_width=True, icon=":material/restaurant:"):
             st.session_state.preset_carbs = 45
             st.session_state.preset_insulin = 0.0
             st.session_state.preset_exercise = 0
@@ -1198,7 +1298,7 @@ elif current_view == "Counterfactual":
     sim_col1, sim_col2 = st.columns([1.1, 2], gap="large")
 
     with sim_col1:
-        st.markdown("#### Intervention Parameters")
+        st.markdown("#### What-If Parameters")
 
         sim_carbs = st.slider(
             "Carbohydrate Intake (g)",
@@ -1206,33 +1306,32 @@ elif current_view == "Counterfactual":
             max_value=120,
             value=st.session_state.preset_carbs,
             step=5,
-            help="Simulates carbohydrate absorption through the digestive tract.",
+            help="Simulates carbohydrate absorption impact over the 2-hour window.",
         )
 
         sim_insulin = st.slider(
-            "Rapid-Acting Insulin Bolus (Units)",
+            "Simulated Rapid-Acting Bolus (Units)",
             min_value=0.0,
             max_value=10.0,
             value=float(st.session_state.preset_insulin),
             step=0.5,
-            help="Simulates subcutaneous rapid-acting insulin pharmacokinetics (active insulin IOB).",
+            help="Educational pharmacokinetic simulation only; never use for real dosing.",
         )
 
         sim_exercise = st.slider(
-            "Physical Activity (Minutes)",
+            "Gentle Movement / Walk (Minutes)",
             min_value=0,
             max_value=60,
             value=st.session_state.preset_exercise,
             step=5,
-            help="Simulates enhanced GLUT-4 receptor-mediated non-insulin glucose uptake.",
+            help="Simulates non-insulin GLUT-4 glucose uptake from physical activity.",
         )
 
         sim_adherence = st.selectbox(
-            "Baseline Pharmacotherapy Adherence",
+            "Baseline Regimen Context",
             ["Regular Adherence", "Missed Dose (-25% Insulin Sensitivity)", "Delayed Administration"],
         )
 
-    # Pharmacodynamic simulation curve
     def simulate_counterfactual(base_forecast_df, carbs, insulin, exercise, adherence):
         steps = len(base_forecast_df)
         cf_vals = []
@@ -1268,11 +1367,10 @@ elif current_view == "Counterfactual":
     with sim_col2:
         fig_cf = go.Figure()
 
-        # Shaded target range
         fig_cf.add_hrect(
             y0=70,
             y1=180,
-            fillcolor="rgba(16, 185, 129, 0.05)",
+            fillcolor="rgba(61, 122, 98, 0.06)",
             line_width=0,
             layer="below",
         )
@@ -1286,9 +1384,9 @@ elif current_view == "Counterfactual":
                 x=proj_time,
                 y=base_vals,
                 mode="lines+markers",
-                name="Baseline Forecast (No Intervention)",
-                line=dict(color="#DC2626", width=2.4, dash="dash"),
-                marker=dict(size=4),
+                name="Baseline Forecast (No Change)",
+                line=dict(color=ROSE_ACCENT, width=2.5, dash="dash"),
+                marker=dict(size=4, color=ROSE_ACCENT),
             )
         )
 
@@ -1297,36 +1395,26 @@ elif current_view == "Counterfactual":
                 x=proj_time,
                 y=cf_plot_vals,
                 mode="lines+markers",
-                name="Simulated Counterfactual (With Intervention)",
-                line=dict(color="#2448A5", width=3.2),
-                marker=dict(size=6, color="#79A9D8"),
+                name="Simulated Counterfactual Trajectory",
+                line=dict(color=PLUM_PRIMARY, width=3.2),
+                marker=dict(size=6, color=PLUM_PRIMARY),
             )
         )
 
         fig_cf.add_hline(
             y=180,
             line_dash="dot",
-            line_color="#DC2626",
-            annotation_text="180 mg/dL Threshold",
+            line_color=ROSE_THRESHOLD,
+            annotation_text="180 mg/dL Reference Threshold",
             annotation_position="top left",
+            annotation_font_color=ROSE_THRESHOLD,
         )
 
-        fig_cf.update_layout(
-            title=dict(text="Baseline vs. Counterfactual Projected Trajectory", y=0.98, yanchor="top", font=dict(size=14)),
-            height=390,
-            margin=dict(l=10, r=10, t=85, b=10),
-            template="plotly_white",
-            paper_bgcolor="#FFFFFF",
-            plot_bgcolor="#FFFFFF",
-            font=dict(color="#313A49"),
-            legend=dict(orientation="h", y=1.15, x=0),
-            yaxis=dict(gridcolor="#F1F5F9", title="Glucose (mg/dL)", linecolor="#CBD5E1"),
-            xaxis=dict(showgrid=True, gridcolor="#F1F5F9", linecolor="#CBD5E1"),
-        )
-
+        _apply_her_chart_layout(fig_cf, height=390, title_text="Baseline vs. Counterfactual 2-Hour Curve")
+        fig_cf.update_layout(margin=dict(l=10, r=10, t=85, b=10), legend=dict(orientation="h", y=1.15, x=0))
+        fig_cf.update_yaxes(title="Glucose (mg/dL)")
         st.plotly_chart(fig_cf, use_container_width=True, config={"displaylogo": False})
 
-        # Intervention Outcome Metrics
         m1, m2, m3 = st.columns(3)
         with m1:
             st.metric(
@@ -1338,26 +1426,26 @@ elif current_view == "Counterfactual":
         with m2:
             prob_diff = (cf_breach_prob - breach_probability) * 100
             st.metric(
-                "Simulated Spike Risk",
+                "Simulated Spike Watch",
                 f"{cf_breach_prob*100:.0f}%",
                 delta=f"{prob_diff:+.0f}%",
                 delta_color="inverse" if prob_diff > 0 else "normal",
             )
         with m3:
-            outcome_text = "Safe Stabilized" if cf_peak <= 180 else "Still Breaches 180"
+            outcome_text = "Within Comfort Zone" if cf_peak <= 180 else "Above 180 Threshold"
             st.metric(
-                "Projected Clinical Status",
+                "Projected Horizon Status",
                 outcome_text,
-                delta="Favorable" if cf_peak <= 180 else "Insufficient Bolus",
+                delta="Steadier Curve" if cf_peak <= 180 else "Elevated Drift",
             )
 
 
 # ------------------------------------------------------------------------------
-# VIEW 4: EXPLAINABLE AI & CLINICAL PROTOCOL
+# VIEW 4: EXPLAINABLE AI & WELLNESS PROTOCOL
 # ------------------------------------------------------------------------------
 elif current_view == "Explainability":
-    st.markdown("### Explainable AI & Feature Attribution")
-    st.caption("Standardized model feature attribution and clinical decision support protocol.")
+    st.markdown("### Transparent Feature Attribution & Twin Logic")
+    st.caption("See which recent CGM trajectory signals contributed most to the current 2-hour watch score.")
 
     attribution_data = []
     if is_model_live and twin_instance is not None:
@@ -1377,21 +1465,21 @@ elif current_view == "Explainability":
 
             feature_label_map = {
                 "current_glucose_mg_dl": "Current Interstitial Glucose (mg/dL)",
-                "current_is_high": "Current High Status (>180 mg/dL)",
+                "current_is_high": "Currently Above 180 mg/dL",
                 "history_mean_glucose": "60m Window Mean Glucose",
                 "history_median_glucose": "60m Window Median Glucose",
                 "history_min_glucose": "60m Window Minimum Glucose",
                 "history_max_glucose": "60m Window Maximum Glucose",
-                "history_range_glucose": "60m Window Glycemic Range",
-                "glucose_change_15m": "15-Minute Glucose Delta",
-                "glucose_change_30m": "30-Minute Glucose Delta",
-                "glucose_change_60m": "60-Minute Glucose Delta",
+                "history_range_glucose": "60m Window Glucose Range",
+                "glucose_change_15m": "15-Minute Glucose Change",
+                "glucose_change_30m": "30-Minute Glucose Change",
+                "glucose_change_60m": "60-Minute Glucose Change",
                 "glucose_slope_per_hour": "Rate of Change (Slope/Hour)",
-                "history_std_glucose": "Glycemic Standard Deviation",
-                "history_cv_glucose": "Coefficient of Variation (% CV)",
-                "history_high_count": "Count of Observations > 180 mg/dL",
-                "history_high_fraction": "Fraction of Time Above 180 mg/dL",
-                "history_minutes_above_180": "Duration (Minutes) Above 180 mg/dL",
+                "history_std_glucose": "Glucose Standard Deviation",
+                "history_cv_glucose": "Variability (% CV)",
+                "history_high_count": "Readings Above 180 mg/dL",
+                "history_high_fraction": "Share of Time Above 180 mg/dL",
+                "history_minutes_above_180": "Minutes Above 180 mg/dL",
                 "trajectory_numeric_count": "Sensor Observation Count",
                 "trajectory_actual_history_minutes": "Available Sensor History (Minutes)",
             }
@@ -1407,16 +1495,16 @@ elif current_view == "Explainability":
     if not attribution_data:
         attribution_data = [
             ("Recent Glucose Trend Velocity (+3.2 mg/dL/15m)", 0.28),
-            ("Elevated Baseline HbA1c (8.8%)", 0.21),
-            ("Sedentary Post-Prandial Period (0m Walk)", 0.14),
-            ("Circadian Dawn Phenomenon Drift", 0.08),
-            ("Active Baseline Metformin Adherence", -0.16),
-            ("Normal Hydration & Kidney Clearance", -0.07),
+            ("Elevated Baseline HbA1c Context", 0.21),
+            ("Post-Meal Sedentary Window", 0.14),
+            ("Morning Cortisol Rhythm Drift", 0.08),
+            ("Consistent Regimen Adherence", -0.16),
+            ("Balanced Hydration & Recovery", -0.07),
         ]
 
     factor_names = [f[0] for f in attribution_data]
     factor_weights = [f[1] for f in attribution_data]
-    factor_colors = ["#DC2626" if w > 0 else "#2448A5" for w in factor_weights]
+    factor_colors = [ROSE_ACCENT if w > 0 else SAGE_COLOR for w in factor_weights]
 
     fig_shap = go.Figure()
     fig_shap.add_trace(
@@ -1430,15 +1518,12 @@ elif current_view == "Explainability":
         )
     )
 
+    _apply_her_chart_layout(fig_shap, height=330)
     fig_shap.update_layout(
-        height=320,
-        margin=dict(l=10, r=20, t=10, b=10),
-        template="plotly_white",
-        paper_bgcolor="#FFFFFF",
-        plot_bgcolor="#FFFFFF",
-        font=dict(color="#313A49"),
-        xaxis=dict(title="Relative Log-Odds Contribution to Hyperglycemia Risk (+/- Attribution)", gridcolor="#F1F5F9", linecolor="#CBD5E1"),
-        yaxis=dict(autorange="reversed", linecolor="#CBD5E1"),
+        hovermode="y unified",
+        margin=dict(l=10, r=25, t=15, b=15),
+        xaxis=dict(title="Relative Log-Odds Contribution to 2-Hour Spike Watch (+/- Attribution)", gridcolor=GRID_COLOR, linecolor=LINE_AXIS_COLOR),
+        yaxis=dict(autorange="reversed", linecolor=LINE_AXIS_COLOR),
     )
 
     st.plotly_chart(fig_shap, use_container_width=True, config={"displaylogo": False})
@@ -1450,15 +1535,15 @@ elif current_view == "Explainability":
         st.markdown(
             """
             <div class="glass-card">
-                <h4 style="margin: 0 0 8px 0; color: #2448A5;">Clinical Decision Support Protocol</h4>
-                <p style="font-size: 0.88rem; color: #334155; margin-bottom: 8px;">
-                    <strong>Automated Clinical Guidance:</strong> Acute trajectory elevation detected with elevated
-                    60-minute momentum and postprandial sedentary status.
+                <h4 style="margin: 0 0 8px 0; color: #7B2D5B;">Supportive Wellness Guidance (POC Demo)</h4>
+                <p style="font-size: 0.88rem; color: #2D1E2F; margin-bottom: 8px;">
+                    <strong>Pattern Summary:</strong> When 60-minute upward momentum rises during sedentary post-meal periods,
+                    early gentle action can help soften peak excursions.
                 </p>
-                <ul style="font-size: 0.84rem; color: #64748B; margin: 0; padding-left: 20px;">
-                    <li>Administer <strong>2.0 to 3.0 Units</strong> rapid-acting insulin bolus to arrest trajectory before 180 mg/dL breach.</li>
-                    <li>Alternatively, initiate a <strong>15–20 minute low-intensity walk</strong> to promote non-insulin GLUT-4 disposal.</li>
-                    <li>Twin recalculation scheduled for the next 15-minute sensor epoch.</li>
+                <ul style="font-size: 0.84rem; color: #6E5A6F; margin: 0; padding-left: 20px; line-height: 1.7;">
+                    <li>Consider a <strong>15–20 minute gentle walk</strong> to support natural muscle glucose uptake.</li>
+                    <li>Prioritize fiber and protein pacing in upcoming meals, especially during the luteal phase.</li>
+                    <li>Recalculation runs cleanly on every 15-minute sensor interval using only past readings.</li>
                 </ul>
             </div>
             """,
@@ -1474,15 +1559,15 @@ elif current_view == "Explainability":
         st.markdown(
             f"""
             <div class="glass-card">
-                <h4 style="margin: 0 0 8px 0; color: #2448A5;">Reference Cross-Validation Metrics</h4>
-                <p style="font-size: 0.85rem; color: #64748B; margin-bottom: 8px;">
-                    Verified Out-Of-Fold (OOF) cross-validation on 100 participants (198,000 samples):
+                <h4 style="margin: 0 0 8px 0; color: #7B2D5B;">Reference Cross-Validation Metrics</h4>
+                <p style="font-size: 0.85rem; color: #6E5A6F; margin-bottom: 8px;">
+                    Participant-separated Out-Of-Fold (OOF) validation on 100 synthetic profiles (198,000 samples):
                 </p>
-                <div style="font-size: 0.85rem; color: #334155; line-height: 1.8;">
-                    <strong>ROC-AUC:</strong> <span style="color:#2448A5; font-weight:700;">{roc_val:.3f}</span> (+1.9% over CGM alone)<br>
-                    <strong>Sensitivity / Recall:</strong> <span style="color:#059669; font-weight:700;">{sens_val*100:.1f}%</span><br>
-                    <strong>Specificity:</strong> <span style="color:#059669; font-weight:700;">{spec_val*100:.1f}%</span> (+3.1% over CGM alone)<br>
-                    <strong>Horizon Lead-Time:</strong> 120 minutes prior to spike onset
+                <div style="font-size: 0.85rem; color: #2D1E2F; line-height: 1.85;">
+                    <strong>ROC-AUC (Fusion):</strong> <span style="color:#7B2D5B; font-weight:700;">{roc_val:.3f}</span> (+1.9% over CGM alone)<br>
+                    <strong>Sensitivity / Recall:</strong> <span style="color:#3D7A62; font-weight:700;">{sens_val*100:.1f}%</span><br>
+                    <strong>Specificity:</strong> <span style="color:#3D7A62; font-weight:700;">{spec_val*100:.1f}%</span> (+3.1% over CGM alone)<br>
+                    <strong>Horizon Lead-Time:</strong> 120 minutes prior to excursion onset
                 </div>
             </div>
             """,
@@ -1495,7 +1580,7 @@ elif current_view == "Explainability":
 # ------------------------------------------------------------------------------
 elif current_view == "Cohort / Event Replay":
     st.markdown("### Cohort Explorer & Event Lead-Time Replay")
-    st.caption("Inspect synthetic cohort data and replay detected hyperglycemic spikes with lead-time offset analysis.")
+    st.caption("Inspect synthetic cohort data and replay detected glucose spikes with lead-time offset analysis.")
 
     if not detected_events.empty:
         cohort_events = detected_events[detected_events["person_id"] == selected_id]
@@ -1505,7 +1590,7 @@ elif current_view == "Cohort / Event Replay":
         c_rep1, c_rep2 = st.columns([1.2, 2.2])
 
         with c_rep1:
-            st.markdown("#### Select Hyperglycemic Event")
+            st.markdown("#### Select Glucose Event")
             event_options = list(cohort_events["event_id"].head(20))
             selected_event_id = st.selectbox("Event ID", event_options)
             event_row = cohort_events[cohort_events["event_id"] == selected_event_id].iloc[0]
@@ -1513,11 +1598,11 @@ elif current_view == "Cohort / Event Replay":
             st.markdown(
                 f"""
                 <div class="glass-card" style="padding:14px; margin-bottom:12px;">
-                    <div style="font-size:0.8rem; color:#64748B; line-height:1.6;">
-                        <strong>Participant:</strong> <span style="color:#1E293B;">{event_row['person_id']}</span><br>
-                        <strong>Phenotype:</strong> <span style="color:#1E293B;">{event_row['simulation_phenotype']}</span><br>
+                    <div style="font-size:0.82rem; color:#6E5A6F; line-height:1.7;">
+                        <strong>Participant:</strong> <span style="color:#2D1E2F;">{event_row['person_id']}</span><br>
+                        <strong>Phenotype:</strong> <span style="color:#2D1E2F;">{event_row['simulation_phenotype']}</span><br>
                         <strong>Event Onset:</strong> {event_row['start_time']}<br>
-                        <strong>Peak Glucose:</strong> <span style="color:#DC2626; font-weight:700;">{event_row['peak_glucose_mg_dl']} mg/dL</span><br>
+                        <strong>Peak Glucose:</strong> <span style="color:#B33951; font-weight:700;">{event_row['peak_glucose_mg_dl']} mg/dL</span><br>
                         <strong>Duration:</strong> {event_row['duration_minutes']} mins
                     </div>
                 </div>
@@ -1551,16 +1636,16 @@ elif current_view == "Cohort / Event Replay":
 
                 fig_replay = go.Figure()
 
-                fig_replay.add_hrect(y0=70, y1=140, fillcolor="rgba(16, 185, 129, 0.05)", line_width=0)
-                fig_replay.add_hrect(y0=140, y1=180, fillcolor="rgba(245, 158, 11, 0.05)", line_width=0)
-                fig_replay.add_hrect(y0=180, y1=300, fillcolor="rgba(239, 68, 68, 0.05)", line_width=0)
+                fig_replay.add_hrect(y0=70, y1=140, fillcolor="rgba(61, 122, 98, 0.06)", line_width=0)
+                fig_replay.add_hrect(y0=140, y1=180, fillcolor="rgba(217, 155, 67, 0.06)", line_width=0)
+                fig_replay.add_hrect(y0=180, y1=300, fillcolor="rgba(200, 90, 110, 0.06)", line_width=0)
 
                 fig_replay.add_trace(
                     go.Scatter(
                         x=window_cgm["timestamp"],
                         y=window_cgm["glucose"],
                         mode="lines",
-                        line=dict(color="#2448A5", width=2.8),
+                        line=dict(color=PLUM_PRIMARY, width=2.9),
                         name="Sensor Glucose (mg/dL)",
                     )
                 )
@@ -1568,35 +1653,28 @@ elif current_view == "Cohort / Event Replay":
                 fig_replay.add_hline(
                     y=180,
                     line_dash="dash",
-                    line_color="#DC2626",
-                    annotation_text="180 mg/dL Threshold",
+                    line_color=ROSE_THRESHOLD,
+                    annotation_text="180 mg/dL Reference Threshold",
                     annotation_position="top left",
+                    annotation_font_color=ROSE_THRESHOLD,
                 )
 
                 fig_replay.add_vline(
                     x=eval_t.timestamp() * 1000,
                     line_dash="dot",
-                    line_color="#F59E0B",
+                    line_color="#B8731E",
                     line_width=2.2,
                     annotation_text=f"Replay Time ({lead_time_offset:+}m)",
                     annotation_position="top right",
+                    annotation_font_color="#B8731E",
                 )
 
-                fig_replay.update_layout(
-                    title=f"Event {event_row['event_id']} — Trajectory Replay",
-                    height=340,
-                    margin=dict(l=10, r=10, t=35, b=10),
-                    template="plotly_white",
-                    paper_bgcolor="#FFFFFF",
-                    plot_bgcolor="#FFFFFF",
-                    font=dict(color="#313A49"),
-                    yaxis=dict(title="Glucose (mg/dL)", gridcolor="#F1F5F9", linecolor="#CBD5E1"),
-                    xaxis=dict(showgrid=True, gridcolor="#F1F5F9", linecolor="#CBD5E1"),
-                )
+                _apply_her_chart_layout(fig_replay, height=340, title_text=f"Event {event_row['event_id']} — Trajectory Replay")
+                fig_replay.update_layout(margin=dict(l=10, r=10, t=45, b=10))
+                fig_replay.update_yaxes(title="Glucose (mg/dL)")
 
                 st.plotly_chart(fig_replay, use_container_width=True, config={"displaylogo": False})
 
-                # Compute model risk at eval_t
                 if twin_instance is not None:
                     try:
                         res = twin_instance.predict_state(cgm_history=p_cgm, prediction_timestamp=eval_t)
@@ -1619,8 +1697,8 @@ elif current_view == "Cohort / Event Replay":
     display_cgm = cgm_data.copy()
     display_cgm["Status"] = np.where(
         display_cgm["Glucose"] > 180,
-        "High (>180 mg/dL)",
-        np.where(display_cgm["Glucose"] < 70, "Low (<70 mg/dL)", "In-Range (70-180 mg/dL)"),
+        "Above 180 mg/dL",
+        np.where(display_cgm["Glucose"] < 70, "Below 70 mg/dL", "Comfort Range (70–180 mg/dL)"),
     )
     display_cgm["Time"] = display_cgm["Time"].dt.strftime("%Y-%m-%d %H:%M")
 
@@ -1646,17 +1724,18 @@ elif current_view == "Cohort / Event Replay":
 # ------------------------------------------------------------------------------
 elif current_view == "Settings & Tour":
     st.markdown("### System Settings & Model Specifications")
-    st.caption("Active clinical telemetry parameters, display preferences, and verified pipeline architecture.")
+    st.caption("Active telemetry parameters, wellness session preferences, and verified pipeline architecture.")
 
     set_col1, set_col2 = st.columns(2, gap="large")
 
     with set_col1:
-        st.markdown("#### Display Preferences & Parameters")
+        st.markdown("#### Display Preferences & Session")
         st.markdown(
             f"""
             <div class="glass-card">
-                <div style="font-size:0.88rem; color:#334155; line-height:2.0;">
-                    <strong>Active Subject:</strong> {selected_id} ({patient['name']})<br>
+                <div style="font-size:0.88rem; color:#2D1E2F; line-height:2.0;">
+                    <strong>Signed-In User:</strong> {user_name} ({user_focus})<br>
+                    <strong>Active Persona:</strong> {selected_id} ({patient['name']})<br>
                     <strong>Telemetry Window:</strong> Last {time_window} Hours ({len(cgm_data)} samples)<br>
                     <strong>Presentation Mode:</strong> {'Enabled' if presentation_mode else 'Standard View'}<br>
                     <strong>Threshold Reference:</strong> {'180 mg/dL Active' if show_threshold else 'Disabled'}<br>
@@ -1664,9 +1743,9 @@ elif current_view == "Settings & Tour":
                     <strong>Target Zones:</strong> {'Shaded Bands Active' if show_glycemic_zones else 'Disabled'}<br>
                     <strong>Sensor Points:</strong> {'Visible' if show_markers else 'Line-Only'}
                 </div>
-                <hr style="margin: 12px 0; border-color: #E2E8F0;">
-                <div style="font-size:0.80rem; color:#64748B;">
-                    Presentation mode and display settings can be toggled in real time at the top of the left sidebar.
+                <hr style="margin: 12px 0; border-color: #EADBD8;">
+                <div style="font-size:0.80rem; color:#6E5A6F;">
+                    Presentation mode and display settings can be toggled in real time in the left sidebar.
                 </div>
             </div>
             """,
@@ -1678,7 +1757,7 @@ elif current_view == "Settings & Tour":
         st.markdown(
             """
             <div class="glass-card">
-                <div style="font-size:0.88rem; color:#334155; line-height:2.0;">
+                <div style="font-size:0.88rem; color:#2D1E2F; line-height:2.0;">
                     <strong>Pipeline Architecture:</strong> <code>Pipeline: SimpleImputer -> StandardScaler -> LogisticRegression</code><br>
                     <strong>Training Cohort:</strong> 100 Synthetic Participants (198,000 observations @ 15m intervals)<br>
                     <strong>Prediction Horizon:</strong> 120 minutes (8 forward epochs)<br>
@@ -1700,9 +1779,9 @@ elif current_view == "Settings & Tour":
 st.divider()
 st.markdown(
     """
-    <p style="text-align: center; color: #94A3B8; font-size: 0.8rem; margin: 0;">
-        <strong>BioSynth Patient Digital Twin</strong> · Cobalt & Cloud Clinical Intelligence Platform<br>
-        Adheres to standard synthetic EHR and continuous monitoring specifications. Not certified for direct clinical diagnosis or automated insulin dosing.
+    <p style="text-align: center; color: #6E5A6F; font-size: 0.8rem; margin: 0; line-height: 1.65;">
+        <strong>BioSynth Her · Women's Metabolic Digital Twin</strong> · InnovateHER Hackathon (Girls Who Code — Women's Health &amp; Wellness Track)<br>
+        Non-clinical research proof of concept using synthetic EHR and CGM demonstration data. Not clinically validated and must not be used for medical diagnosis, treatment decisions, or insulin dosing.
     </p>
     """,
     unsafe_allow_html=True,
